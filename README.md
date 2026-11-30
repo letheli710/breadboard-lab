@@ -26,12 +26,12 @@ npm run dev
 
 | 模式 | 说明 |
 |---|---|
-| 课程 Learn | 整个课程地图按顺序排列（`src/core/course.ts`）：Logo 旁边的「课程地图」按钮显示当前位置和进度，点开是左侧的面板（World 1–5 标签，按单元分组，编号 1.1、1.4a……），平时收起，面包板占满高度；任务面板顶部的“World · 单元”也能打开它，旁边的 ‹ › 直接跳到上一个 / 下一个。课程、挑战和实验混排，一个单元做完接下一个。卡片式单元一次只显示一张卡片（🔥 试一试 → 💡 想明白 → 🛠️ 动手做 → 🚀 带走），每张卡片的步骤带自动检查，测量题在“动手做”卡片上，“带走”卡片链接到理论章节。World 1 已全部改成卡片式，World 2–5 待改（见 `docs/REBUILD_PLAN.md`）。 |
-| 挑战 Challenges | 看原理图在面包板上搭电路，点“检查”：全对会庆祝 🎉；错了会指出缺少/多出的元件、参数不对、哪几只脚该连没连、哪些不该连却连了、哪个元件接反了，并在 3D 中高亮。按期分组：入门 11 题 + 第 1–5 期实验 49 个（KCL/KVL 实测、戴维宁、op-amp、RC/RL/RLC 暂态、滤波器、谐振……用电流表、信号发生器和示波器测量；第 5 期 18 个单片机外围电路实验：GPIO 限流、拉/灌电流、上下拉、ADC 分压、光敏/热敏电阻、三极管/MOSFET 开关、继电器续流、5 V 电平转换、开漏、LDO 压差、供电预算、PWM DAC/调速、I²C 上拉、综合项目）。 |
+| 路线 Map | 打开网站的默认页。World 1–5 的 42 节新版课按顺序排列，每节课后面是它的「课后实验」（面包板）和「练习题」（理论题库）；单元之间有传送门。旧的“课程”入口已并入这里：旧版引导实验（`#/learn/<id>`）作为课后实验挂在地图上，旧讲解单元下架（`course/worlds.json` 的 `retired`，网址仍可打开）。 |
+| 实验 Labs | 在面包板上动手搭电路的实验，包括引导实验和看原理图自己搭的实验。Logo 旁的「实验」按钮（只在实验台上显示）显示当前实验，点开是按 World / 单元分组的实验列表。看原理图在面包板上搭电路，点“检查”：全对会庆祝 🎉；错了会指出缺少/多出的元件、参数不对、哪几只脚该连没连、哪些不该连却连了、哪个元件接反了，并在 3D 中高亮。按期分组：入门 11 题 + 第 1–5 期实验 49 个（KCL/KVL 实测、戴维宁、op-amp、RC/RL/RLC 暂态、滤波器、谐振……用电流表、信号发生器和示波器测量；第 5 期 18 个单片机外围电路实验：GPIO 限流、拉/灌电流、上下拉、ADC 分压、光敏/热敏电阻、三极管/MOSFET 开关、继电器续流、5 V 电平转换、开漏、LDO 压差、供电预算、PWM DAC/调速、I²C 上拉、综合项目）。 |
 | 练习 Practice | 纯理论练习区：20 章 291 题，覆盖电路模型与定律、等效变换、结点/网孔法、电路定理、op-amp、一阶/二阶电路、相量、正弦稳态、功率、耦合电感、频率响应、三相电路、非正弦周期电路（谐波分析）、复频域分析（拉普拉斯变换、网络函数与零极点、冲激响应与卷积）、电路方程的矩阵形式（关联矩阵、回路矩阵、割集矩阵、状态方程，带有向图）、二端口、非线性电阻电路（工作点、小信号分析，带 u–i 特性图和负载线）、均匀传输线（副参数、反射与驻波、输入阻抗、λ/4 变换器与短截线匹配、无损耗线的波过程）。看电路图填数值答案（支持 2.5k、-3mA 等写法），有提示和完整解答。每章侧栏最上面有「要点」页：按顺序讲的要点（各自链接练习题）、可打印的公式表（含成立条件和参考方向约定）、例题（结果由引擎核对）和易错点；答错时可一键回到本章要点。所有答案都由理想电路分析引擎自动核对（`npm run validate`）。**错题本 / 复习 / 测验**（侧栏上方）：答错或看过答案的每一问自动记进错题本（填了什么、识别出的错误类型如符号 / ×10³ / √2、日期、怎样改正），按章节和错误类型统计、可筛选、可盲做重试；莱特纳盒子间隔复习（1、3、7、21 天，答错回第 1 盒），页眉显示今日到期数；章节测验按难度分层抽题、限时可暂停、交卷前无任何反馈，交卷后逐题反馈和解答，错题自动入本。全部存在本机，可随进度一起导出/导入。 |
-| 自由编辑 Sandbox | 随便搭。右侧实时生成**原理图**（按电压从高到低排，GND 在最底下）和结点表；可导出为题目 JSON。 |
-| 知识 Guide | 面包板内部结构、GND 是什么、五步法、电源种类、常见错误。 |
-| 导入 Import | 拖入题目文件夹 / JSON 文件；格式错误会逐条列出，可一键复制给 AI 修正。内含 AI 出题提示词。 |
+| 自由搭建 Build | 随便搭。右侧实时生成**原理图**（按电压从高到低排，GND 在最底下）和结点表；可导出为题目 JSON，旁边的「导入题目文件夹」进入导入页（下面「导入题目」一行）。 |
+| 参考 Reference | 三个分页：**知识手册**（面包板内部结构、GND 是什么、五步法、电源种类、常见错误）、**计算**（公式卡 + 计算器）、**拆开看**（元件、芯片、仪器的拆解图）。 |
+| 导入题目（自由搭建下的分页） | 拖入题目文件夹 / JSON 文件；格式错误会逐条列出，可一键复制给 AI 修正。内含 AI 出题提示词。 |
 
 电源：9V / AA 电池组 / CR2032（含内阻）、MB102 面包板电源模块（5V/3.3V，同时供上下两组电源轨）、可调稳压电源（CV/CC 限流）。
 元件：跳线、电阻（色环）、LED（5 色）、二极管、电容、电感、四脚按键、拨动开关、电位器、LM358 op-amp。
@@ -51,26 +51,26 @@ npm run dev
 | 拖空白处 / 右键拖动 | 平移；滚轮缩放；中键拖动（或 Shift + 左键拖动）旋转视角 |
 | 橡皮擦（元件箱最下方，**E**） | 点元件擦掉，按住拖过去连续擦；Ctrl+Z 一次撤回整笔 |
 | 放好一个元件 | 自动回到「选择」；下方工具条的「常用」五格放最近用过的元件 |
-| Logo 旁「课程地图」· 工作台左上「元件」 | 打开课程 / 挑战列表；显示或隐藏元件箱 |
+| Logo 旁「实验」（实验台上）· 工作台左上「元件」 | 打开实验列表；显示或隐藏元件箱 |
 | 工作台与右侧面板之间的分隔条 | 拖动调宽度，双击复原，拖到最右（或点面板右上 ›）收起 |
 
 Click a part for its details beside it (edit at any step); drag parts to move them; drag off-board equipment anywhere on the bench and press **T** to turn it; right-click for a part menu; drag empty space or right-drag to pan, scroll to zoom, middle-drag (or Shift + drag) to rotate; the eraser (**E**) removes parts by click or stroke; every placement returns to Select, and the bottom toolbar keeps the five recent parts; the lesson list opens from the course map button next to the logo, the Parts switch at the stage's top-left hides the toolbox; the divider before the side panel resizes or hides it.
 
 ## 链接与浏览器历史 Links
 
-每个页面和打开的题目都有自己的网址（hash 路由，任何静态主机都能用，无需服务器配置），可以收藏、分享，浏览器的后退/前进可用；不带路由打开时回到上次的位置（首次访问进入“课程”）。
-Every page and open item has its own URL (hash routes: work on any static host); Back / Forward work, and a visit without a route returns to the last location (Learn for first-time visitors).
+每个页面和打开的题目都有自己的网址（hash 路由，任何静态主机都能用，无需服务器配置），可以收藏、分享，浏览器的后退/前进可用；不带路由打开时回到上次的位置（首次访问进入“路线”）。
+Every page and open item has its own URL (hash routes: work on any static host); Back / Forward work, and a visit without a route returns to the last location (the course map for first-time visitors).
 
 | 网址 URL | 页面 Page |
 |---|---|
-| `#/learn/<lessonId>` | 课程 Learn（省略 id：上次打开的或第一节未完成的课） |
-| `#/challenges/<id>` | 挑战 Challenges（id 属于未加载的组时会先加载该组） |
+| `#/learn/<lessonId>` | 引导实验 Guided lab（旧版课程，菜单里属于「实验」；省略 id：上次打开的或第一个未完成的） |
+| `#/challenges/<id>` | 实验 Labs（id 属于未加载的组时会先加载该组） |
 | `#/practice/<problemId>` | 练习 Practice |
 | `#/practice/review`、`#/practice/review/due`、`#/practice/review/how`、`#/practice/quiz` | 错题本、今日复习、说明、测验 |
 | `#/practice/summary/<chapter>[/<section>]` | 练习：本章要点 Key points（section 如 `idea-kcl`、`formulas`） |
-| `#/sandbox` | 自由编辑 Sandbox |
-| `#/guide/<section>` | 知识 Guide，可直达某张卡片：`breadboard` `ground` `five-steps` `power` `series-parallel` `led` `mistakes` `basics`（点卡片右上角的编号即可复制链接） |
-| `#/import` | 导入 Import |
+| `#/sandbox` | 自由搭建 Build |
+| `#/guide/<section>` | 参考 · 知识手册 Field guide，可直达某张卡片：`breadboard` `ground` `five-steps` `power` `series-parallel` `led` `mistakes` `basics`（点卡片右上角的编号即可复制链接） |
+| `#/import` | 自由搭建 · 导入题目 Import |
 | `#/lesson/<id>` | 新版课（课程总规范 v2，[`docs/BLUEPRINT_V2.md`](docs/BLUEPRINT_V2.md)）：左侧舞台图层 + 右侧滚动幕，如 `#/lesson/w1-l0`。新课：在 `src/stage/registry.ts` 登记、`src/stage/lessons/` 放课程文件、`course/worlds.json` 里写 `"lesson:<slug>"`（`npm run validate` 检查）；通关记入课程进度 |
 
 id 就是题目文件的 `id`（URL 编码）。不存在的 id 会提示并打开该页默认内容。只有切换页面/题目才会产生历史记录，编辑面包板不会。代码：`src/state/router.ts`（解析/生成，纯函数）、`src/state/routeSync.ts`（与 store 同步）。

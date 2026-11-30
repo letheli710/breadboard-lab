@@ -61,11 +61,11 @@ describe('routes', () => {
     expect(modeOf({ page: 'challenges' })).toBe('challenge');
   });
 
-  it('starts from the URL, else the remembered location, else Learn', () => {
+  it('starts from the URL, else the remembered location, else the course map', () => {
     expect(startRoute('#/practice/p1')).toEqual({ route: { page: 'practice', id: 'p1' }, fromUrl: true, badUrl: false });
     // no storage in this test environment: a first-time visitor
-    expect(startRoute('')).toEqual({ route: { page: 'learn' }, fromUrl: false, badUrl: false });
-    expect(startRoute('#/bogus')).toEqual({ route: { page: 'learn' }, fromUrl: false, badUrl: true });
+    expect(startRoute('')).toEqual({ route: { page: 'map' }, fromUrl: false, badUrl: false });
+    expect(startRoute('#/bogus')).toEqual({ route: { page: 'map' }, fromUrl: false, badUrl: true });
   });
 });
 
@@ -118,7 +118,7 @@ describe('remembered location', () => {
     expect(r.readLastRoute()).toBeNull();
     expect(ls.getItem('bb.route')).toBeNull();
     ls.setItem('bb.route', '{oops');
-    expect(r.startRoute('').route).toEqual({ page: 'learn' });
+    expect(r.startRoute('').route).toEqual({ page: 'map' });
   });
 });
 

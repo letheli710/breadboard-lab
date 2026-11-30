@@ -3,13 +3,14 @@ import { tr, type Lang } from './core/i18n';
 import { ensureChallengeIndex, refreshChallenges, useActiveChallenge } from './state/challenges';
 import { refreshProblems } from './state/problems';
 import { startIndexLoads, startRouting } from './state/routeSync';
-import { onPage, useLang, useStore, type Mode } from './state/store';
+import { useLang, useStore, type Mode } from './state/store';
 import { inCourseOrder, itemLabel, placeOf } from './core/course';
 import { CoreIcon as Icon } from './ui/IconCore';
 import { Toast } from './ui/Toast';
 import { Mixed } from './ui/Mixed';
 import { useBenchUi } from './state/benchUi';
 import { LaterButton, TrailBar } from './ui/course/CourseChrome';
+import { SubTabs } from './ui/SubTabs';
 
 // every page is its own chunk; the 3D workbench (three.js) is only fetched for learn / challenge / sandbox
 const Workbench = lazy(() => import('./ui/Workbench').then((m) => ({ default: m.Workbench })));
@@ -44,16 +45,15 @@ function PageLoading() {
   );
 }
 
-const NAV: { mode: Mode; zh: string; en: string; icon: string }[] = [
-  { mode: 'map', zh: '路线', en: 'Map', icon: 'map' },
-  { mode: 'learn', zh: '课程', en: 'Learn', icon: 'book' },
-  { mode: 'challenge', zh: '挑战', en: 'Challenges', icon: 'target' },
+// The main menu. 路线 holds the course (World 1–5 lessons, with their labs and problems); the other
+// pages are reached from it too. `also`: the pages that light the same entry (a guided lab is a
+// lab, an import belongs to free building, teardowns and calculations are reference).
+const NAV: { mode: Mode; zh: string; en: string; icon: string; also?: Mode[] }[] = [
+  { mode: 'map', zh: '路线', en: 'Map', icon: 'map', also: ['unit', 'lesson'] },
+  { mode: 'challenge', zh: '实验', en: 'Labs', icon: 'target', also: ['learn'] },
   { mode: 'practice', zh: '练习', en: 'Practice', icon: 'practice' },
-  // teardowns (#/inside) open from the lessons, the course map and the calculation cards
-  { mode: 'calc', zh: '计算', en: 'Calc', icon: 'calc' },
-  { mode: 'sandbox', zh: '自由编辑', en: 'Sandbox', icon: 'edit' },
-  { mode: 'guide', zh: '知识', en: 'Guide', icon: 'bulb' },
-  { mode: 'import', zh: '导入', en: 'Import', icon: 'folder' },
+  { mode: 'sandbox', zh: '自由搭建', en: 'Build', icon: 'edit', also: ['import'] },
+  { mode: 'guide', zh: '参考', en: 'Reference', icon: 'bulb', also: ['calc', 'inside'] },
 ];
 
 function Logo() {
@@ -70,20 +70,6 @@ function Logo() {
       ))}
     </svg>
   );
-}
-
-/** Fetch an index once the page is idle (the Guide / Sandbox card; their page needs no index). */
-function useIdleLoad(status: string, load: () => void) {
-  useEffect(() => {
-    if (status !== 'idle') return;
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
-    if (w.requestIdleCallback) {
-      const h = w.requestIdleCallback(load, { timeout: 3000 });
-      return () => w.cancelIdleCallback?.(h);
-    }
-    const t = setTimeout(load, 1500);
-    return () => clearTimeout(t);
-  }, [status, load]);
 }
 
 /** Header progress: icon, label, bar, "done/total" — neutral ("–/–", no bar) until the counts are known. */
@@ -127,14 +113,14 @@ function PracticeProgressCard() {
   );
 }
 
-/** Top right: the Practice progress (the course map button sits next to the logo, CourseButton). */
+/** Top right: the Practice progress (the lab list button sits next to the logo, CourseButton). */
 function ProgressCard() {
   const mode = useStore((s) => s.mode);
   return mode === 'practice' ? <PracticeProgressCard /> : null;
 }
 
-/** Next to the logo: where you are in the course and how much is done. It opens the course map as
- *  a panel down the left side (also opened by the task panel's breadcrumb, event
+/** Next to the logo, on the lab bench: the lab on the bench and how many labs are done. It opens
+ *  the lab list (CourseMap) as a panel down the left side (also opened by the task panel's breadcrumb, event
  *  "bb-open-course-map"); Esc, a click outside or opening another item / page closes it. */
 function CourseButton() {
   const challenges = useStore((s) => s.challenges);
@@ -142,19 +128,15 @@ function CourseButton() {
   const mode = useStore((s) => s.mode);
   const activeId = useStore((s) => s.activeId);
   const status = useStore((s) => s.challengeIndex);
-  // the counts need the challenge index: fetch it at idle on the Guide and Sandbox pages. Practice
-  // stays light: there it loads once the button is pointed at, focused or opened.
-  useIdleLoad(mode === 'practice' ? 'ready' : status, ensureChallengeIndex);
   const prefetch = () => void ensureChallengeIndex();
-  const page = mode === 'challenge' ? 'challenge' : 'learn';
-  const list = challenges.filter((c) => onPage(c, page));
+  // every bench item: the guided labs and the labs (the lessons are on the Map page)
+  const list = challenges;
   const done = list.filter((c) => completed[c.id]).length;
   const total = status === 'ready' ? list.length : null;
-  // not requested yet (Practice): no count at all rather than a placeholder that never fills in
   const counts = total !== null ? tr(`已完成 ${done} / ${total}`, `${done} of ${total} done`) : status === 'idle' ? '' : tr('加载中', 'loading');
   const place = activeId && (mode === 'learn' || mode === 'challenge') ? placeOf(activeId) : undefined;
   const where = place ? `${place.world.label()} · ${itemLabel(place)}` : '';
-  const name = page === 'learn' ? tr('课程地图', 'Course map') : tr('挑战', 'Challenges');
+  const name = tr('实验', 'Labs');
 
   // open for one page + item: navigating anywhere closes it without an effect
   const key = `${mode}|${activeId ?? ''}`;
@@ -219,9 +201,9 @@ function CourseButton() {
           setOpenKey(open ? null : key);
         }}
       >
-        <Icon name={page === 'learn' ? 'book' : 'target'} size={18} />
+        <Icon name="target" size={18} />
         <span className="pc-unit" aria-hidden>
-          {place ? itemLabel(place) : page === 'learn' ? tr('课程', 'Units') : tr('挑战', 'Challenges')}
+          {place ? itemLabel(place) : tr('实验', 'Labs')}
         </span>
         {status !== 'idle' && <b aria-hidden>{total === null ? '–/–' : `${done}/${total}`}</b>}
         <span className="pc-chev" aria-hidden>
@@ -231,7 +213,7 @@ function CourseButton() {
       {open && (
         <div className="course-pop" id="course-map-pop" ref={pop} role="dialog" aria-label={name} style={{ top }}>
           <Suspense fallback={<PageLoading />}>
-            <CourseMap kind={page === 'learn' ? 'lesson' : 'challenge'} onPick={() => setOpenKey(null)} />
+            <CourseMap onPick={() => setOpenKey(null)} />
           </Suspense>
         </div>
       )}
@@ -281,9 +263,8 @@ function CelebrateDialog() {
       if (prev && document.contains(prev)) prev.focus();
     };
   }, [setCelebrate]);
-  // next in course order on this page (Learn: the whole course map; Challenges: labs only)
-  const page = useStore.getState().mode === 'learn' ? 'learn' : 'challenge';
-  const same = inCourseOrder(challenges.filter((c) => onPage(c, page)));
+  // the next unfinished bench item in course order (guided labs and labs alike)
+  const same = inCourseOrder(challenges);
   const next = same.slice(same.indexOf(ch) + 1).find((c) => !completed[c.id]) ?? same.find((c) => !completed[c.id]);
   return (
     <div className="modal-bg" onClick={() => setCelebrate(false)}>
@@ -305,7 +286,7 @@ function CelebrateDialog() {
               className="primary"
               onClick={() => {
                 setCelebrate(false);
-                open(next.id, page);
+                open(next.id, 'challenge');
               }}
             >
               {tr('下一个：', 'Next: ')}
@@ -356,7 +337,7 @@ function BenchHeading() {
   const mode = useStore((s) => s.mode);
   const ch = useActiveChallenge();
   useLang();
-  const page = mode === 'learn' ? tr('课程', 'Learn') : mode === 'challenge' ? tr('挑战', 'Challenges') : tr('自由编辑', 'Sandbox');
+  const page = mode === 'learn' ? tr('引导实验', 'Guided lab') : mode === 'challenge' ? tr('实验', 'Labs') : tr('自由搭建', 'Build');
   return <h1 className="sr-only">{mode !== 'sandbox' && ch ? tr(`${page}：${ch.title}`, `${page}: ${ch.title}`) : page}</h1>;
 }
 
@@ -468,24 +449,23 @@ export default function App() {
             BREADBOARD LAB
           </div>
         </div>
-        <CourseButton />
+        {/* the lab list: on the lab bench only (elsewhere the menu's 路线 and 实验 lead there) */}
+        {(mode === 'learn' || mode === 'challenge') && <CourseButton />}
         <nav className="nav" aria-label={tr('主导航', 'Main')}>
-          {NAV.map((n) => (
-            <button
-              key={n.mode}
-              className={mode === n.mode || (n.mode === 'map' && (mode === 'unit' || mode === 'lesson')) ? 'on' : ''}
-              aria-current={mode === n.mode ? 'page' : undefined}
-              onClick={() => setMode(n.mode)}
-            >
-              <Icon name={n.icon} />
-              <span>{tr(n.zh, n.en)}</span>
-              {lang === 'zh' && (
-                <small lang="en" aria-hidden>
-                  {n.en}
-                </small>
-              )}
-            </button>
-          ))}
+          {NAV.map((n) => {
+            const on = mode === n.mode || !!n.also?.includes(mode);
+            return (
+              <button key={n.mode} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => setMode(n.mode)}>
+                <Icon name={n.icon} />
+                <span>{tr(n.zh, n.en)}</span>
+                {lang === 'zh' && (
+                  <small lang="en" aria-hidden>
+                    {n.en}
+                  </small>
+                )}
+              </button>
+            );
+          })}
         </nav>
         <div className="top-right">
           <LaterButton />
@@ -494,6 +474,7 @@ export default function App() {
         </div>
       </header>
       <TrailBar />
+      <SubTabs mode={mode} />
 
       {bench && (
         <Suspense fallback={<PageLoading />}>

@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Browser check of routing (not part of npm test: needs a running build).
 //   npx vite build && npx vite preview --port 4173 &   node scripts/e2e-routes.cjs [baseUrl]
-// Checks Back/Forward across learn → challenge → practice, group tabs, the remembered location,
+// Checks the main menu (路线 · 实验 · 练习 · 自由搭建 · 参考 and its sub-tabs), Back/Forward across map → labs → practice, group tabs, the remembered location,
 // unknown-id fallback, Guide anchors, the notebook / review / quiz pages, and that Practice / Guide / Import links never load three.js
 // or the bench side panel. The problem / challenge indexes are lazy chunks: deep links, the saved
 // current problem and unknown ids are also checked with the index held back until after the first
@@ -24,17 +24,19 @@ const assert = (c, m) => {
   const page = await ctx.newPage();
   const hash = () => page.evaluate(() => location.hash);
   const settle = () => page.waitForTimeout(700);
-  // first visit: Learn
+  // first visit: the course map; the menu has five entries
   await page.goto(BASE);
   await settle();
   let h = await hash();
-  assert(h.startsWith('#/learn/'), 'first visit → ' + h);
+  assert(h === '#/map', 'first visit → ' + h);
   const lesson = h;
-  // learn → challenge
-  await page.locator('nav.nav button', { hasText: 'Challenges' }).click();
+  const menu = (await page.locator('nav.nav button span').allTextContents()).join(' · ');
+  assert(menu === 'Map · Labs · Practice · Build · Reference', 'main menu: ' + menu);
+  // map → labs
+  await page.locator('nav.nav button', { hasText: 'Labs' }).click();
   await settle();
   const chal = await hash();
-  assert(chal.startsWith('#/challenges/'), 'nav Challenges → ' + chal);
+  assert(chal.startsWith('#/challenges/'), 'nav Labs → ' + chal);
   // challenge → practice
   await page.locator('nav.nav button', { hasText: 'Practice' }).click();
   await settle();
@@ -44,11 +46,11 @@ const assert = (c, m) => {
   await page.goBack();
   await settle();
   assert((await hash()) === chal, 'Back → ' + (await hash()));
-  assert((await page.locator('.course-btn').count()) === 1 && (await page.title()).includes('Challenges'), 'challenge page shown, title ' + (await page.title()));
+  assert((await page.locator('.course-btn').count()) === 1 && (await page.title()).includes('Labs'), 'lab page shown, title ' + (await page.title()));
   await page.goBack();
   await settle();
   assert((await hash()) === lesson, 'Back → ' + (await hash()));
-  assert((await page.title()).includes('Learn'), 'title ' + (await page.title()));
+  assert((await page.title()).includes('Map'), 'title ' + (await page.title()));
   await page.goForward();
   await settle();
   assert((await hash()) === chal, 'Forward → ' + (await hash()));
@@ -107,20 +109,35 @@ const assert = (c, m) => {
   assert((await hash()).startsWith('#/challenges/') && (await hash()) !== '#/challenges/no-such-thing', 'fallback url ' + (await hash()));
   await page.goto(BASE + '#/nowhere');
   await settle();
-  assert((await hash()).startsWith('#/learn/'), 'unknown page → ' + (await hash()));
+  assert((await hash()) === '#/map', 'unknown page → ' + (await hash()));
   // edited hash to a lesson via the challenges path is normalised
   await page.evaluate(() => (location.hash = '#/challenges/lesson-power-and-ground'));
   await settle();
   assert((await hash()) === '#/learn/lesson-power-and-ground', 'kind mismatch normalised → ' + (await hash()));
-  // guide deep link via card link
-  await page.locator('nav.nav button', { hasText: 'Guide' }).click();
+  // guide deep link via card link (Reference opens the field guide; its sub-tabs: guide · calc · inside)
+  await page.locator('nav.nav button', { hasText: 'Reference' }).click();
   await settle();
+  assert((await hash()) === '#/guide', 'nav Reference → ' + (await hash()));
+  const sub = (await page.locator('nav.sub-tabs a').allTextContents()).join(' · ');
+  assert(sub === 'Field guide · Calculations · Inside' && (await page.locator('nav.sub-tabs a.on').textContent()) === 'Field guide', 'reference sub-tabs: ' + sub);
   await page.click('#guide-led a.concept-num');
   await settle();
   assert((await hash()) === '#/guide/led', 'guide card link → ' + (await hash()));
-  await page.locator('nav.nav button', { hasText: 'Sandbox' }).click();
+  await page.locator('nav.nav button', { hasText: 'Build' }).click();
   await settle();
-  assert((await hash()) === '#/sandbox', 'sandbox ' + (await hash()));
+  assert((await hash()) === '#/sandbox', 'nav Build → ' + (await hash()));
+  // the import page is reached from the free bench's panel, and lights the same menu entry
+  await page.locator('button', { hasText: 'Import a folder of files' }).click();
+  await settle();
+  assert(
+    (await hash()) === '#/import' &&
+      (await page.locator('nav.nav button.on span').textContent()) === 'Build' &&
+      (await page.locator('nav.sub-tabs a.on').textContent()) === 'Import files',
+    'sandbox → import page under Build ' + (await hash()),
+  );
+  await page.locator('nav.sub-tabs a', { hasText: 'Build a circuit' }).click();
+  await settle();
+  assert((await hash()) === '#/sandbox', 'import sub-tab back to the bench ' + (await hash()));
   // Inside (teardowns) and Calc: list pages, a deep link, Back
   // Inside has no menu entry (it opens from lessons, the course map and the Calc page)
   await page.evaluate(() => (location.hash = '#/inside'));
@@ -130,9 +147,10 @@ const assert = (c, m) => {
   await settle();
   await page.waitForSelector('svg.td-fig', { timeout: 15000 });
   assert((await hash()).startsWith('#/inside/') && (await page.locator('svg.td-fig').count()) === 1, 'teardown opened → ' + (await hash()));
-  await page.locator('nav.nav button', { hasText: 'Calc' }).click();
+  assert((await page.locator('nav.nav button.on span').textContent()) === 'Reference', 'teardown lights Reference');
+  await page.locator('nav.sub-tabs a', { hasText: 'Calculations' }).click();
   await settle();
-  assert((await hash()) === '#/calc' && (await page.locator('.calc-card').count()) > 20, 'nav Calc → ' + (await hash()));
+  assert((await hash()) === '#/calc' && (await page.locator('.calc-card').count()) > 20, 'sub-tab Calculations → ' + (await hash()));
   await page.evaluate(() => (location.hash = '#/calc/led-resistor'));
   await settle();
   assert((await page.locator('#calc-led-resistor .calc-out b').innerText()).includes('Ω'), 'calc card computes');
@@ -145,9 +163,11 @@ const assert = (c, m) => {
   }
   assert(back.includes('#/calc') && back.some((h) => h.startsWith('#/inside/')), 'Back through calc and the teardown → ' + back.join(' '));
   assert((await hash()) === '#/sandbox', 'Back to sandbox → ' + (await hash()));
-  await page.goBack();
-  await settle();
-  assert((await hash()) === '#/guide/led', 'back to guide section');
+  for (const want of ['#/import', '#/sandbox', '#/guide/led']) {
+    await page.goBack();
+    await settle();
+    assert((await hash()) === want, 'Back → ' + want + ': ' + (await hash()));
+  }
   // zh title
   await page.click('.lang-switch button:first-child');
   await settle();
@@ -383,10 +403,7 @@ async function lazyIndexChecks(browser) {
     assert((await p.evaluate(() => JSON.parse(localStorage.getItem('bb.route')))) === `#/practice/${LAST}`, 'late index: bb.route saved once resolved');
     assert(/^\d+\/\d+$/.test((await progress(p)).trim()), 'late index: progress card counts ' + (await progress(p)));
     assert(!js.some((f) => /^challenge-index-/.test(f)), 'practice link: no challenge index fetched up front');
-    assert((await p.locator('.course-btn b').count()) === 0, 'practice: course button shows no placeholder count');
-    // pointing at the course button loads the lesson list, and its counts fill in
-    await p.hover('.course-btn');
-    await p.waitForFunction(() => /^\d+\/\d+$/.test(document.querySelector('.course-btn b')?.textContent.trim() ?? ''));
+    assert((await p.locator('.course-btn').count()) === 0, 'practice: no lab-list button (it is on the lab bench only)');
     // sidebar: the last chapter is expanded, the active problem is in view inside the sidebar
     const side = await p.evaluate(() => {
       const s = document.querySelector('.pr-side');
