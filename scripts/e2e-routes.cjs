@@ -543,14 +543,14 @@ async function lazyIndexChecks(browser) {
     await ctx.close();
   }
 
-  // 7. Guide: neither index is on the critical path (the lesson index comes at idle time)
+  // 7. Guide: neither index is on the critical path (and no lab-list button: that is on the bench)
   {
     const { p, ctx, js } = await open('#/guide', { delay: 0, storage: { 'bb.lang': 'en' } });
     await p.waitForLoadState('load');
     const atLoad = [...js];
     await p.waitForTimeout(3500);
     assert(!atLoad.some((f) => /^problem-index-/.test(f)) && !js.some((f) => /^problem-index-/.test(f)), 'guide: no problem index');
-    assert(/^\d+\/\d+$/.test((await courseCount(p)).trim()), 'guide: lesson counts after idle ' + (await courseCount(p)));
+    assert((await p.locator('.course-btn').count()) === 0, 'guide: no lab-list button');
     await ctx.close();
   }
 }
