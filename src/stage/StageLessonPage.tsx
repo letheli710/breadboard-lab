@@ -11,6 +11,7 @@ import { setLessonTitles } from '../state/routeSync';
 import { useLang, useStore } from '../state/store';
 import { worldById, worldName } from '../state/worlds';
 import { Icon } from '../ui/Icons';
+import { Backlinks, PortalList } from '../ui/course/Portals';
 import { LESSON_LOADERS } from './lessons';
 import { STAGE_LESSON_ENTRY, STAGE_LESSON_INDEX } from './registry';
 import { useLit, useStage } from './stageStore';
@@ -564,9 +565,13 @@ function LessonView({ lesson }: { lesson: StageLesson }) {
             </div>
           </dl>
         </header>
+        {/* portals that lead here (e.g. from a theory chapter), each pointing back to its source */}
+        <Backlinks target={{ kind: 'lesson', id: slug }} />
         {lesson.right_acts.map((a) => (
           <ActCard key={a.act_index} act={a} lesson={lesson} total={lesson.right_acts.length} />
         ))}
+        {/* where this lesson's ideas go next (World 6–8 units, labs, problems) */}
+        <PortalList source={{ kind: 'lesson', id: slug }} />
         {(prev || next) && (
           <nav className="lesson-foot" aria-label={tr('上一项 / 下一项', 'Previous / next')}>
             {prev ? <RefLink r={prev} dir="prev" /> : <span />}

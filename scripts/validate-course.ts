@@ -40,7 +40,7 @@ const readJson = (p: string, errors: string[]): unknown => {
 export function checkCourse(root: string): CourseReport {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const { worlds, pending } = parseWorldsFile(readJson(join(root, 'course/worlds.json'), errors), errors, readJson(join(root, 'course/pending.json'), errors));
+  const { worlds, pending, retired } = parseWorldsFile(readJson(join(root, 'course/worlds.json'), errors), errors, readJson(join(root, 'course/pending.json'), errors));
   const portals = parsePortalsFile(readJson(join(root, 'course/portals.json'), errors), errors);
 
   const units = new Map<string, Unit>();
@@ -78,7 +78,7 @@ export function checkCourse(root: string): CourseReport {
   const planPath = join(root, 'docs/REBUILD_PLAN.md');
   const plan = existsSync(planPath) ? readFileSync(planPath, 'utf8') : '';
   if (!plan) errors.push('docs/REBUILD_PLAN.md 不存在 / missing');
-  const v = validateCourse({ worlds, pending, portals }, cat, plan);
+  const v = validateCourse({ worlds, pending, portals, retired }, cat, plan);
   errors.push(...v.errors);
   warnings.push(...v.warnings);
   return { units: unitReports, errors, warnings, counts: { worlds: worlds.length, units: units.size, portals: portals.length, pending: pending.length } };
