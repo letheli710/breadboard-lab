@@ -59,6 +59,12 @@ export function startIndexLoads(route: Route = startRoute().route) {
 
 /** The route that describes what the store shows. */
 export function routeOf(s: S): Route {
+  // a lab whose file is still loading, opened from another page (a link on the course map): the
+  // URL already names it, so it is not rewritten to the page that is still on screen
+  if (s.opening && s.mode !== 'learn' && s.mode !== 'challenge') {
+    const ch = s.challenges.find((c) => c.id === s.opening);
+    if (ch) return { page: ch.kind === 'lesson' ? 'learn' : 'challenges', id: ch.id };
+  }
   switch (s.mode) {
     case 'learn':
     case 'challenge': {
@@ -110,12 +116,12 @@ export const setUnitTitles = (f: (id: string) => string | undefined) => {
 /** Tab title for the page / item on screen, e.g. "LED 与电阻 · 课程 — 面包板实验室". */
 export function titleOf(s: S, r: Route = routeOf(s)): string {
   const page = {
-    learn: tr('课程', 'Learn'),
-    challenges: tr('挑战', 'Challenges'),
+    learn: tr('引导实验', 'Guided lab'),
+    challenges: tr('实验', 'Labs'),
     practice: tr('练习', 'Practice'),
-    sandbox: tr('自由编辑', 'Sandbox'),
-    guide: tr('知识', 'Guide'),
-    import: tr('导入', 'Import'),
+    sandbox: tr('自由搭建', 'Build'),
+    guide: tr('知识手册', 'Field guide'),
+    import: tr('导入题目', 'Import'),
     map: tr('路线', 'Map'),
     unit: tr('单元', 'Unit'),
     inside: tr('拆开看', 'Inside'),
@@ -206,6 +212,8 @@ export function applyRoute(r: Route) {
     return;
   }
   pending = null;
+  // Back (or a link) away from a lab that is still loading: it is not opened after all
+  if (r.page !== 'learn' && r.page !== 'challenges' && st.opening) useStore.setState({ opening: null });
   if (r.page === 'learn' || r.page === 'challenges') {
     const page = r.page === 'learn' ? 'learn' : 'challenge';
     const want = r.id ? st.challenges.find((c) => c.id === r.id) : undefined;
@@ -267,7 +275,7 @@ const onUrl = () => {
   const r = parseRoute(location.hash);
   if (!r) {
     if (location.hash.replace(/^#\/?/, '') !== '') notFound();
-    applyRoute({ page: 'learn' });
+    applyRoute({ page: 'map' });
   } else applyRoute(r);
 };
 

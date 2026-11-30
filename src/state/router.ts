@@ -139,10 +139,10 @@ export const writeLastRoute = (r: Route) => {
 
 const currentHash = () => (typeof location === 'undefined' ? '' : location.hash);
 
-/** Where the app starts: the URL, else the remembered location, else Learn. */
+/** Where the app starts: the URL, else the remembered location, else the course map. */
 export function startRoute(hash = currentHash()): { route: Route; fromUrl: boolean; badUrl: boolean } {
   const fromHash = parseRoute(hash);
   if (fromHash) return { route: fromHash, fromUrl: true, badUrl: false };
   const badUrl = hash.replace(/^#\/?/, '') !== '';
-  return { route: readLastRoute() ?? { page: 'learn' }, fromUrl: false, badUrl };
+  return { route: readLastRoute() ?? { page: 'map' }, fromUrl: false, badUrl };
 }

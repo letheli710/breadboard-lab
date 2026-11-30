@@ -635,7 +635,8 @@ export const useStore = create<State>((set, get) => {
         set({ opening: id });
         const asked = get().mode;
         void ensureChallenge(id).then((ok) => {
-          if (openRequest !== id || get().mode !== asked) {
+          // another item or page was picked meanwhile (a route elsewhere clears `opening`)
+          if (openRequest !== id || get().mode !== asked || get().opening !== id) {
             if (get().opening === id) set({ opening: null });
             return;
           }

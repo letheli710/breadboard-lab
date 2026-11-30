@@ -171,8 +171,8 @@ export function Guide() {
           <h1>{tr('把原理图搬上面包板', 'From schematic to breadboard')}</h1>
           <p>
             {tr(
-              '初学者最困惑的两件事：面包板里面到底怎么连的？电源和 GND（地）怎么接？下面这几张卡片按顺序读一遍，然后去“课程”里亲手试一试。',
-              'The two things beginners find most confusing: how is a breadboard wired inside, and how do you hook up power and GND (ground)? Read these cards in order, then try it yourself in "Lessons".',
+              '初学者最困惑的两件事：面包板里面到底怎么连的？电源和 GND（地）怎么接？下面这几张卡片按顺序读一遍，然后去「路线」里从 World 1 的第一节课开始。',
+              'The two things beginners find most confusing: how is a breadboard wired inside, and how do you hook up power and GND (ground)? Read these cards in order, then start with the first lesson of World 1 on the "Map".',
             )}
           </p>
         </div>

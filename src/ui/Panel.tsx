@@ -525,11 +525,18 @@ function SchematicPanel() {
           </table>
         </>
       )}
-      {mode === 'sandbox' && nl.circuit.components.length > 0 && (
+      {mode === 'sandbox' && (
         <div className="row">
-          <ExportChallenge />
-          <button onClick={() => downloadJson('breadboard-layout.json', layout)}>
-            <Icon name="download" /> {tr('导出面包板布局', 'Export board layout')}
+          {nl.circuit.components.length > 0 && (
+            <>
+              <ExportChallenge />
+              <button onClick={() => downloadJson('breadboard-layout.json', layout)}>
+                <Icon name="download" /> {tr('导出面包板布局', 'Export board layout')}
+              </button>
+            </>
+          )}
+          <button onClick={() => useStore.getState().setMode('import')}>
+            <Icon name="folder" /> {tr('导入题目文件夹', 'Import a folder of files')}
           </button>
         </div>
       )}

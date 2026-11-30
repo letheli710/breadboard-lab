@@ -1,20 +1,16 @@
-// The course map (core/course.ts) as a dropdown list, opened from the header's course button (and
-// the panel breadcrumb): World tabs, then the items grouped by unit. Browsing the tabs does not
-// open anything; picking an item opens it and closes the map (`onPick`).
+// The labs of the course map (core/course.ts) as a dropdown list, opened from the header's course
+// button (and the panel breadcrumb): World tabs, then every bench item (guided labs and labs)
+// grouped by unit. The lessons themselves are on the Map page (#/map). Browsing the tabs does not
+// open anything; picking an item opens it and closes the list (`onPick`).
 
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { Challenge } from '../core/challenge';
-import { inCourseOrder, itemLabel, placeOf, WORLDS, worldChapters, type World } from '../core/course';
+import { inCourseOrder, itemLabel, placeOf, WORLDS, type World } from '../core/course';
 import { unitTitle, worldTitle } from '../core/courseText';
-import { chapterById } from '../core/problem/chapters';
 import { tr } from '../core/i18n';
 import { ensureChallengeIndex } from '../state/challenges';
-import { useCourse } from '../state/courseStore';
-import { onPage, useStore } from '../state/store';
-import { tt } from '../core/course/text';
-import { STAGE_LESSON_ENTRY } from '../stage/registry';
+import { useStore } from '../state/store';
 import { tabListKeys } from './a11y';
-import { Icon } from './Icons';
 
 /** Tabs: the five Worlds of the course map, then imported files outside it. */
 type Group = World['id'] | 'other';
@@ -22,17 +18,14 @@ const groupOf = (c: Challenge): Group => placeOf(c.id)?.world.id ?? 'other';
 const worldOf = (g: Group) => WORLDS.find((w) => w.id === g);
 const groupLabel = (g: Group) => (g === 'other' ? tr('其他', 'Other') : (worldOf(g)?.label() ?? `World ${g}`));
 
-export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPick?: () => void }) {
+export function CourseMap({ onPick }: { onPick?: () => void }) {
   const challenges = useStore((s) => s.challenges);
   const activeId = useStore((s) => s.activeId);
   const opening = useStore((s) => s.opening);
   const completed = useStore((s) => s.completed);
   const open = useStore((s) => s.openChallenge);
-  const openSummary = useStore((s) => s.openSummary);
   const status = useStore((s) => s.challengeIndex);
-  // Learn: every item of the course map in order; Challenges: the challenges and labs only
-  const mode = kind === 'lesson' ? 'learn' : 'challenge';
-  const all = inCourseOrder(challenges.filter((c) => onPage(c, mode)));
+  const all = inCourseOrder(challenges);
   const groups: Group[] = ([...WORLDS.map((w) => w.id), 'other'] as Group[]).filter((g) => all.some((c) => groupOf(c) === g));
   const active = all.find((c) => c.id === (opening ?? activeId));
 
@@ -41,20 +34,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
   const group: Group | null = groups.length === 0 ? null : picked && groups.includes(picked) ? picked : active ? groupOf(active) : groups[0];
   const list = group === null ? all : all.filter((c) => groupOf(c) === group);
   const world = group === null ? undefined : worldOf(group);
-  const chapters = kind === 'lesson' && world ? worldChapters(world).filter((c) => chapterById(c)) : [];
-  const lessonsDone = useCourse((s) => s.lessonsDone);
-  // stage lessons (#/lesson/<slug>) of the World shown, each before the bench items of its unit
-  const stageCount = kind === 'lesson' && world ? world.units.reduce((n, u) => n + u.lessons.length, 0) : 0;
-  const stageDone = kind === 'lesson' && world ? world.units.reduce((n, u) => n + u.lessons.filter((x) => lessonsDone[x]).length, 0) : 0;
-  type Row = { k: 'c'; c: Challenge } | { k: 's'; slug: string; num: string };
-  const rows: Row[] =
-    kind === 'lesson' && world
-      ? world.units.flatMap((u) => [
-          ...u.lessons.map((slug): Row => ({ k: 's', slug, num: u.num })),
-          ...list.filter((c) => placeOf(c.id)?.unit === u).map((c): Row => ({ k: 'c', c })),
-        ])
-      : list.map((c): Row => ({ k: 'c', c }));
-  const done = list.filter((c) => completed[c.id]).length + stageDone;
+  const done = list.filter((c) => completed[c.id]).length;
 
   // on open: the item on the bench is in view and has the focus (Tab reaches the tabs above it)
   const listRef = useRef<HTMLDivElement>(null);
@@ -71,7 +51,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
   });
 
   const pick = (c: Challenge) => {
-    open(c.id, mode);
+    open(c.id, 'challenge');
     onPick?.();
   };
 
@@ -79,7 +59,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
   let lastUnit: string | null = null;
 
   return (
-    <section className="carousel-wrap course-map" aria-label={kind === 'lesson' ? tr('课程地图', 'Course map') : tr('挑战列表', 'Challenges')}>
+    <section className="carousel-wrap course-map" aria-label={tr('实验列表', 'Labs')}>
       <div className="section-title">
         {group !== null && groups.length > 1 && (
           <span className="chips phase-tabs" role="tablist" aria-label={tr('World', 'Worlds')} onKeyDown={tabListKeys}>
@@ -91,7 +71,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
                   key={g}
                   role="tab"
                   aria-selected={g === group}
-                  aria-controls={`course-list-${kind}`}
+                  aria-controls="course-list"
                   tabIndex={g === group ? 0 : -1}
                   className={g === group ? 'on' : ''}
                   onClick={() => setPicked(g)}
@@ -104,7 +84,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
           </span>
         )}
         <span className="muted">
-          {done}/{list.length + stageCount} {tr('完成', 'done')}
+          {done}/{list.length} {tr('完成', 'done')}
         </span>
       </div>
       {world && (
@@ -129,8 +109,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
         </div>
       ) : list.length === 0 ? (
         <div className="card empty-card">
-          {kind === 'lesson' ? tr('没有找到课程文件。', 'No lesson files found.') : tr('还没有挑战题。', 'No challenges yet.')}{' '}
-          {tr('把题目 JSON 放进项目的 ', "Put challenge JSON files in the project's ")}
+          {tr('还没有实验。', 'No labs yet.')} {tr('把题目 JSON 放进项目的 ', "Put challenge JSON files in the project's ")}
           <code>challenges/</code>
           {tr(' 文件夹，或在“导入”页面导入。', ' folder, or load them on the Import page.')}
         </div>
@@ -138,41 +117,11 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
         <div
           className="course-list"
           ref={listRef}
-          id={`course-list-${kind}`}
+          id="course-list"
           role={group !== null && groups.length > 1 ? 'tabpanel' : undefined}
           aria-label={group !== null ? groupLabel(group) : undefined}
         >
-          {rows.map((row, i) => {
-            if (row.k === 's') {
-              const e = STAGE_LESSON_ENTRY.get(row.slug);
-              const ok = !!lessonsDone[row.slug];
-              const head = row.num !== lastUnit ? row.num : null;
-              lastUnit = row.num;
-              return (
-                <Fragment key={`lesson:${row.slug}`}>
-                  {head && (
-                    <div className="cm-unit" aria-hidden>
-                      {row.num} · {unitTitle(row.num)}
-                    </div>
-                  )}
-                  <a className={`lesson-card stage-card ${ok ? 'done' : ''}`} href={`#/lesson/${row.slug}`} onClick={() => onPick?.()}>
-                    <div className="lc-num" aria-hidden={ok ? true : undefined}>
-                      {ok ? '✓' : <Icon name="layers" size={16} />}
-                    </div>
-                    <div className="lc-body">
-                      <div className="lc-title">
-                        {e?.code} · {e ? tt(e.title) : row.slug}
-                      </div>
-                      <div className="lc-meta">
-                        <span className="badge lab">{tr('新版课', 'Lesson')}</span> {tr(`约 ${e?.minutes ?? '?'} 分钟`, `about ${e?.minutes ?? '?'} min`)}
-                        {ok && <span className="sr-only">{tr('，已完成', ', done')}</span>}
-                      </div>
-                    </div>
-                  </a>
-                </Fragment>
-              );
-            }
-            const c = row.c;
+          {list.map((c, i) => {
             const place = placeOf(c.id);
             const label = place ? itemLabel(place) : String(i + 1);
             const unitKey = place ? place.unit.num : 'other';
@@ -202,7 +151,7 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
                         {tr(`难度 ${c.level} / 5`, `level ${c.level} of 5`)}
                       </span>
                       <span aria-hidden>{'★'.repeat(c.level)}</span>
-                      {c.kind === 'challenge' && kind === 'lesson' && <span className="badge lab">{c.phase ? tr('实验', 'Lab') : tr('挑战', 'Task')}</span>}
+                      {c.kind === 'lesson' && <span className="badge lab">{tr('引导', 'Guided')}</span>}
                       {c.source === 'imported' && <span className="badge src">{tr('导入', 'Imported')}</span>}
                     </div>
                   </div>
@@ -210,24 +159,6 @@ export function CourseMap({ kind, onPick }: { kind: 'lesson' | 'challenge'; onPi
               </Fragment>
             );
           })}
-          {chapters.length > 0 && (
-            <button
-              className="lesson-card theory-card"
-              onClick={() => {
-                openSummary({ chapter: chapters[0] });
-                onPick?.();
-              }}
-              title={chapters.map((c) => chapterById(c)!.title()).join(' · ')}
-            >
-              <div className="lc-num" aria-hidden>
-                <Icon name="book" size={17} />
-              </div>
-              <div className="lc-body">
-                <div className="lc-title">{tr(`${world!.label()} 的理论练习`, `${world!.label()} theory`)}</div>
-                <div className="lc-meta">{tr(`${chapters.length} 章 · 从要点开始`, `${chapters.length} chapters · start with the key points`)}</div>
-              </div>
-            </button>
-          )}
         </div>
       )}
     </section>
