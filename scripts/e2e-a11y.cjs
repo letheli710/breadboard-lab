@@ -53,12 +53,7 @@ const PAGES = [
   // an instrument lesson with per-step checks
   { name: 'lesson-steps', hash: '#/learn/lesson-ammeter', ready: '.task h2' },
   { name: 'lesson-placed', hash: '#/learn/lesson-ammeter', ready: '.task h2', setup: 'placed' },
-  // phone UI (390 × 844, touch)
-  { name: 'phone-drawer', hash: '#/practice/basics-01-ohm', ready: '.pr-main .pr-title', phone: true, setup: 'drawer' },
-  { name: 'phone-figure-viewer', hash: '#/practice/basics-01-ohm', ready: '.pr-main .pr-title', phone: true, setup: 'viewer' },
-  { name: 'phone-review-menu', hash: '#/practice/basics-01-ohm', ready: '.pr-main .pr-title', phone: true, setup: 'reviewmenu' },
-  { name: 'phone-symbol-keys', hash: '#/practice/basics-01-ohm', ready: '.pr-main .pr-title', phone: true, setup: 'symkeys' },
-  { name: 'phone-touch-chip', hash: '#/sandbox', ready: '.stage-view canvas', phone: true, setup: 'touchchip' },
+  // (no phone pages: the site targets desktop browsers only)
 ];
 
 /** The quiz page is a lazy chunk and the problem index arrives on its own: start a quiz only once
@@ -160,7 +155,6 @@ async function setup(p, kind) {
       await p.waitForSelector('.ms-quiz', { state: 'detached', timeout: 30000 });
     }
   }
-  if (kind === 'drawer') await p.locator('.pr-phone-nav button[aria-controls="pr-side"]').click();
   if (kind === 'placed') {
     await p.evaluate(() => {
       const s = window.__bb.store.getState();
@@ -170,19 +164,6 @@ async function setup(p, kind) {
       s.setTool('select');
     });
     await p.waitForSelector('.part-pop', { timeout: 5000 });
-  }
-  if (kind === 'reviewmenu') await p.locator('.pr-phone-review').click();
-  if (kind === 'viewer') {
-    await p.locator('.fig-zoom').first().click();
-    await p.waitForSelector('.fig-viewer[role="dialog"]', { timeout: 5000 });
-  }
-  if (kind === 'symkeys') await p.locator('.pr-q input').first().tap();
-  if (kind === 'touchchip') {
-    await p.locator('button.tool').nth(4).tap();
-    await p.waitForFunction(() => window.__bb, null, { timeout: 30000 });
-    const h = await p.evaluate(() => window.__bb.hole('c10'));
-    await p.touchscreen.tap(h.x, h.y);
-    await p.waitForSelector('.touch-chip', { timeout: 5000 });
   }
   if (kind === 'checked') {
     await p.locator('.actions button.primary.big').click();
@@ -199,7 +180,7 @@ async function setup(p, kind) {
       const ctx = await browser.newContext({
         locale: lang === 'zh' ? 'zh-CN' : 'en-US',
         colorScheme: 'light',
-        ...(pg.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1440, height: 900 } }),
+        viewport: { width: 1440, height: 900 },
       });
       await ctx.addInitScript((l) => localStorage.setItem('bb.lang', JSON.stringify(l)), lang);
       const p = await ctx.newPage();
