@@ -254,7 +254,7 @@ const RECORDER = () => {
 };
 
 // The course map, learning units and portals (course/*.json, units/*.json, docs/PORTALS.md):
-// Map → a World 3 unit, its sliders and a prediction; a lab's portal → target with the reverse
+// Map → a World 3 stage lesson; a (retired) unit's sliders and a prediction; a lab's portal → target with the reverse
 // link and the breadcrumb → back; the watch-later queue (kept across a reload); World tabs.
 async function courseChecks(browser) {
   const ctx = await browser.newContext({ locale: 'en-US' });
@@ -266,9 +266,15 @@ async function courseChecks(browser) {
   await p.waitForSelector('#world-w3[open]', { timeout: 15000 });
   assert((await p.locator('details.world').count()) === 9, 'map: 8 Worlds + the UB area');
   assert(/You are here/.test(await p.locator('#world-w3 summary').textContent()), 'map: World 3 marked as current');
-  await p.locator('#world-w3 .world-item a', { hasText: '5b' }).click();
+  // World 3 is taught by stage lessons: the map leads to W3-L2, its old units are retired from the map
+  assert((await p.locator('#world-w3 .world-item a', { hasText: '5b' }).count()) === 0, 'map: retired World 3 units are off the map');
+  await p.locator('#world-w3 .world-item a', { hasText: 'W3-L2' }).click();
+  await p.waitForSelector('.stage-page h1, .lesson-head h1', { timeout: 15000 });
+  assert((await hash()) === '#/lesson/w3-l2', 'map → stage lesson ' + (await hash()));
+  // a retired unit's page still works when opened directly
+  await p.goto(BASE + '#/unit/w3-5b-virtual-short');
   await p.waitForSelector('.unit-page h1', { timeout: 15000 });
-  assert((await hash()) === '#/unit/w3-5b-virtual-short', 'map → unit ' + (await hash()));
+  assert((await hash()) === '#/unit/w3-5b-virtual-short', 'unit page by URL ' + (await hash()));
   assert((await p.title()).startsWith('5b'), 'unit: tab title ' + (await p.title()));
   const layers = await p.locator('.unit-layer > h2').allTextContents();
   assert(layers.length >= 4 && /Intuition/.test(layers[0]), 'unit: layers in order ' + layers.join(' / '));

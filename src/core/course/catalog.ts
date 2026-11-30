@@ -71,6 +71,8 @@ export interface CourseData {
   worlds: World[];
   pending: PendingUnit[];
   portals: Portal[];
+  /** refs taken off the map but kept in the code (e.g. old explanation units a stage lesson replaces) */
+  retired?: string[];
 }
 
 /** What exists, for validation and for resolving refs. */
@@ -90,10 +92,10 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 /* ----------------------------------------------------------------------------- parsing */
 
 /** `pendingJson`: course/pending.json (kept apart so the start-up bundle carries only the Worlds) */
-export function parseWorldsFile(json: unknown, errors: string[], pendingJson?: unknown): { worlds: World[]; pending: PendingUnit[] } {
+export function parseWorldsFile(json: unknown, errors: string[], pendingJson?: unknown): { worlds: World[]; pending: PendingUnit[]; retired: string[] } {
   if (!isObj(json) || json.format !== 'course-worlds/1') {
     errors.push('course/worlds.json: "format" 需要是 "course-worlds/1"');
-    return { worlds: [], pending: [] };
+    return { worlds: [], pending: [], retired: [] };
   }
   const worlds: World[] = [];
   (Array.isArray(json.worlds) ? json.worlds : []).forEach((w, i) => {
@@ -133,7 +135,8 @@ export function parseWorldsFile(json: unknown, errors: string[], pendingJson?: u
     checkT(p.what, `${at}.what`, errors);
     pending.push({ id: p.id, world: p.world, title: p.title as T, what: p.what as T });
   });
-  return { worlds, pending };
+  const retired = Array.isArray(json.retired) ? json.retired.filter((x): x is string => typeof x === 'string') : [];
+  return { worlds, pending, retired };
 }
 
 export function parsePortalsFile(json: unknown, errors: string[]): Portal[] {
@@ -291,6 +294,13 @@ export function validateCourse(data: CourseData, cat: Catalog, plan: string): { 
           if (l && l.world !== w.id) errors.push(`${at}: src/stage/registry.ts 写的是 world "${l.world}" / the lesson registry says world "${l.world}"`);
         }
       }
+  // retired refs: off the map on purpose, but they must still exist and not be on the map
+  for (const item of data.retired ?? []) {
+    const r = parseRef(item);
+    if (!r || resolveRef(r, cat, data).state === 'missing') errors.push(`retired "${item}": 指向不存在的内容 / points to nothing`);
+    if (placed.has(item)) errors.push(`retired "${item}": 已下架却还在 World ${placed.get(item)} 里 / retired but still in World ${placed.get(item)}`);
+    placed.set(item, 'retired');
+  }
   for (const [id] of cat.challenges) if (!placed.has(`challenge:${id}`)) errors.push(`challenge "${id}" 没有放进任何 World（course/worlds.json） / not in any World`);
   for (const [id] of cat.chapters) if (!placed.has(`chapter:${id}`)) errors.push(`chapter "${id}" 没有放进任何 World / not in any World`);
   for (const [id, u] of cat.units) {
@@ -338,6 +348,7 @@ export function validateCourse(data: CourseData, cat: Catalog, plan: string): { 
   // unit cross-references
   const placedPortal = new Map<string, string>();
   const linked = new Map<string, string>();
+  const retired = new Set(data.retired ?? []);
   for (const [id, u] of cat.units) {
     const at = `unit "${id}"`;
     u.connects.forEach((x, i) => checkRef(x, `${at} connects[${i}]`, false));
@@ -352,7 +363,8 @@ export function validateCourse(data: CourseData, cat: Catalog, plan: string): { 
       if (b.type === 'portal') {
         const p = data.portals.find((x) => x.id === b.id);
         if (!p) errors.push(`${at}: 传送门 "${b.id}" 没有登记在 course/portals.json / portal not registered`);
-        else if (p.from !== `unit:${id}`) errors.push(`${at}: 传送门 "${b.id}" 的来源是 ${p.from}，不是这个单元 / portal starts elsewhere`);
+        // a retired unit is off the map: its portals now start from the lesson that replaced it
+        else if (p.from !== `unit:${id}` && !retired.has(`unit:${id}`)) errors.push(`${at}: 传送门 "${b.id}" 的来源是 ${p.from}，不是这个单元 / portal starts elsewhere`);
         else if (placedPortal.has(b.id)) errors.push(`${at}: 传送门 "${b.id}" 放了两次 / placed twice`);
         placedPortal.set(b.id, id);
       }

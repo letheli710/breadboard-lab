@@ -17,6 +17,12 @@ const KIND: Record<string, () => string> = {
   challenge: () => tr('面包板', 'Bench'),
   chapter: () => tr('理论', 'Theory'),
 };
+/** In a World taught by stage lessons, the labs and theory chapters are the lessons' practice. */
+const PRACTICE_KIND: Record<string, () => string> = {
+  ...KIND,
+  challenge: () => tr('课后实验', 'Lab'),
+  chapter: () => tr('练习题', 'Problems'),
+};
 
 function useWorldProgress(w: World) {
   const cat = useCatalog();
@@ -33,6 +39,9 @@ function WorldCard({ w }: { w: World }) {
   const progress = useProgress();
   const { done, total } = useWorldProgress(w);
   const pending = PENDING.filter((p) => p.world === w.id && !cat.units.has(p.id) && !cat.challenges.has(p.id));
+  // a World taught by the new stage lessons: they are the main line, labs and chapters the practice after them
+  const lessonWorld = w.sections.some((s) => s.items.some((i) => i.startsWith('lesson:')));
+  const kinds = lessonWorld ? PRACTICE_KIND : KIND;
   return (
     <details className={`world card ${w.current ? 'current' : ''} ${w.elective ? 'elective' : ''}`} id={`world-${w.id}`} open={w.current || undefined}>
       <summary>
@@ -69,15 +78,15 @@ function WorldCard({ w }: { w: World }) {
               <Inline text={tt(s.note)} />
             </p>
           )}
-          <ul className="world-items">
-            {s.items.map((item) => {
-              const r = parseRef(item);
+          {(() => {
+            const item = (it: string) => {
+              const r = parseRef(it);
               if (!r) return null;
               const h = refHash(r, cat);
               const ok = isDone(r, progress, cat, COURSE);
               return (
-                <li key={item} className={`world-item kind-${r.kind} ${ok ? 'done' : ''}`}>
-                  <span className="wi-kind">{KIND[r.kind]?.()}</span>
+                <li key={it} className={`world-item kind-${r.kind} ${ok ? 'done' : ''}`}>
+                  <span className="wi-kind">{kinds[r.kind]?.()}</span>
                   {h ? <a href={h}>{titleOfRef(r, cat)}</a> : <span className="muted">{titleOfRef(r, cat)}</span>}
                   {ok && (
                     <span className="wi-done" aria-label={tr('已完成', 'done')}>
@@ -86,8 +95,19 @@ function WorldCard({ w }: { w: World }) {
                   )}
                 </li>
               );
-            })}
-          </ul>
+            };
+            const lessons = s.items.filter((it) => it.startsWith('lesson:'));
+            const rest = s.items.filter((it) => !it.startsWith('lesson:'));
+            // a section taught by new lessons: the lessons, then its labs and chapters as practice
+            if (!lessons.length || !rest.length) return <ul className="world-items">{s.items.map(item)}</ul>;
+            return (
+              <>
+                <ul className="world-items">{lessons.map(item)}</ul>
+                <h4 className="world-practice">{tr('课后实验与练习', 'After the lesson: labs and problems')}</h4>
+                <ul className="world-items practice">{rest.map(item)}</ul>
+              </>
+            );
+          })()}
         </section>
       ))}
       {pending.length > 0 && (
